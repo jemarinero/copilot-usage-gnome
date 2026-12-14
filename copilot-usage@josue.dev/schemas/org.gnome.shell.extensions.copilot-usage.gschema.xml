@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.copilot-usage" path="/org/gnome/shell/extensions/copilot-usage/">
+    <key name="refresh-interval" type="i">
+      <default>900</default>
+      <summary>Intervalo de actualizacion (segundos)</summary>
+      <description>Los datos de facturacion de GitHub no son instantaneos; consultar mas a menudo no da datos mas frescos.</description>
+    </key>
+    <key name="github-host" type="s">
+      <default>''</default>
+      <summary>Servidor de GitHub</summary>
+      <description>Vacio = github.com. Para GitHub Enterprise Cloud con residencia de datos: empresa.ghe.com (la API sera api.empresa.ghe.com).</description>
+    </key>
+    <key name="data-source" type="s">
+      <choices>
+        <choice value="billing-api"/>
+        <choice value="copilot-internal"/>
+      </choices>
+      <default>'billing-api'</default>
+      <summary>Origen de los datos</summary>
+      <description>billing-api: API oficial de facturacion (planes personales). copilot-internal: lo que consulta el indicador de los IDE (sirve con licencias de empresa; no documentado).</description>
+    </key>
+    <key name="billing-type" type="s">
+      <choices>
+        <choice value="ai-credits"/>
+        <choice value="premium-requests"/>
+      </choices>
+      <default>'ai-credits'</default>
+      <summary>Tipo de facturacion de Copilot</summary>
+      <description>ai-credits: modelo actual (desde junio de 2026). premium-requests: planes anuales que siguen en el modelo antiguo.</description>
+    </key>
+    <key name="monthly-allowance" type="i">
+      <default>1500</default>
+      <summary>Asignacion mensual incluida en el plan (creditos o peticiones). 0 = no mostrar porcentaje</summary>
+    </key>
+    <key name="github-login" type="s">
+      <default>''</default>
+      <summary>Usuario de GitHub (se detecta con el token)</summary>
+    </key>
+    <key name="token-serial" type="i">
+      <default>0</default>
+      <summary>Uso interno: cambia cuando se guarda o borra el token para que la extension recargue</summary>
+    </key>
+    <key name="warn-threshold" type="i">
+      <default>75</default>
+      <summary>Umbral de aviso (%)</summary>
+    </key>
+    <key name="critical-threshold" type="i">
+      <default>90</default>
+      <summary>Umbral critico (%)</summary>
+    </key>
+    <key name="show-reset-in-panel" type="b">
+      <default>true</default>
+      <summary>Mostrar los dias hasta el reinicio en el panel</summary>
+    </key>
+    <key name="panel-position" type="s">
+      <default>'right'</default>
+      <summary>Posicion en el panel: left, center o right</summary>
+    </key>
+    <key name="icon-path" type="s">
+      <default>''</default>
+      <summary>Icono personalizado (ruta a un SVG o PNG). Vacio = icono incluido</summary>
+    </key>
+  </schema>
+</schemalist>

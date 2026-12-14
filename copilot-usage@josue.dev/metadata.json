@@ -1,0 +1,9 @@
+{
+  "uuid": "copilot-usage@josue.dev",
+  "name": "Copilot Usage",
+  "description": "Muestra en el panel cuanto has consumido este mes de la asignacion de tu plan de GitHub Copilot (AI credits o peticiones premium). Funciona con github.com y GitHub Enterprise Cloud (ghe.com).",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.copilot-usage",
+  "url": "https://github.com/jemarinero/copilot-usage-gnome",
+  "version": 7
+}

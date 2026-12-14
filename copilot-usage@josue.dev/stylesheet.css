@@ -1,0 +1,42 @@
+.copilot-usage-box {
+  spacing: 6px;
+}
+
+.copilot-usage-label {
+  font-feature-settings: "tnum";
+}
+
+.copilot-usage-label.copilot-usage-warning,
+.copilot-usage-item-value.copilot-usage-warning {
+  color: #f6c344;
+}
+
+.copilot-usage-label.copilot-usage-critical,
+.copilot-usage-item-value.copilot-usage-critical {
+  color: #ff6b5e;
+  font-weight: bold;
+}
+
+.copilot-usage-item {
+  spacing: 4px;
+  min-width: 260px;
+}
+
+.copilot-usage-item-title {
+  font-weight: bold;
+}
+
+.copilot-usage-item-value {
+  font-feature-settings: "tnum";
+}
+
+.copilot-usage-item-sub,
+.copilot-usage-status {
+  font-size: 0.85em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* La barra se dibuja con Cairo (lib/bar.js); aqui solo se fija su altura. */
+.copilot-usage-bar {
+  height: 6px;
+}
