@@ -2,3 +2,4 @@
 *.shell-extension.zip
 **/schemas/gschemas.compiled
 node_modules/
+build/

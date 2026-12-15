@@ -1,0 +1,123 @@
+# Empaqueta la extension y la publica como release.
+#
+# Dos formas de publicar:
+# - Desde la web: Actions > Release > Run workflow, escribe la version (1.0.0) y pulsa Run.
+#   Crea la etiqueta v1.0.0 y la release.
+# - Al subir una etiqueta v*: git tag v1.0.0 && git push origin v1.0.0
+# - Run workflow con la version vacia: solo comprueba y empaqueta, y deja el zip como
+#   artefacto de la ejecucion, para probar sin publicar nada.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version a publicar, p. ej. 1.0.0 (vacio = solo empaquetar, sin publicar)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  UUID: "copilot-usage@josue.dev"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Herramientas
+        run: sudo apt-get update -q && sudo apt-get install -y -q libglib2.0-bin zip jq
+
+      - name: Version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          INPUT_VERSION="${INPUT_VERSION#v}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"; PUBLISH=true
+          elif [[ -n "$INPUT_VERSION" ]]; then
+            VERSION="$INPUT_VERSION"; PUBLISH=true
+          else
+            VERSION="0.0.0-dev.${GITHUB_RUN_NUMBER}"; PUBLISH=false
+          fi
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Version no valida: '$VERSION' (usa algo como 1.0.0)"; exit 1
+          fi
+          if [[ "$PUBLISH" == true && "$GITHUB_REF_TYPE" != "tag" ]] && gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Ya existe la release v$VERSION. Usa otra version."; exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION (publicar: $PUBLISH)"
+
+      - name: Comprobaciones
+        run: |
+          node tests/usage.test.mjs
+          # Sintaxis de todos los modulos (como ES modules)
+          mkdir -p "$RUNNER_TEMP/check"
+          for f in $(find "$UUID" -name '*.js'); do
+            cp "$f" "$RUNNER_TEMP/check/check.mjs" && node --check "$RUNNER_TEMP/check/check.mjs" || { echo "::error file=$f::Error de sintaxis"; exit 1; }
+          done
+          glib-compile-schemas --strict --dry-run "$UUID/schemas"
+          jq -e '.uuid == env.UUID' "$UUID/metadata.json" > /dev/null
+
+      - name: Empaquetar
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          rm -rf build && mkdir -p build/pkg
+          cp -r "$UUID/." build/pkg/
+          # Version visible en la app Extensiones
+          jq --arg v "$VERSION" '. + {"version-name": $v}' "$UUID/metadata.json" > build/pkg/metadata.json
+          # Esquema compilado para quien instale el zip a mano
+          glib-compile-schemas build/pkg/schemas
+          (cd build/pkg && zip -qr "../$UUID.shell-extension.zip" .)
+          unzip -l "build/$UUID.shell-extension.zip"
+
+      - name: Guardar el zip como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.UUID }}-${{ steps.version.outputs.version }}
+          path: build/${{ env.UUID }}.shell-extension.zip
+
+      - name: Publicar la release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Heredoc entre comillas: el texto no se ejecuta (tiene comillas invertidas).
+          cat > notes.md <<'NOTES'
+          ## Instalacion
+
+          1. Descarga **copilot-usage@josue.dev.shell-extension.zip**.
+          2. Instalala:
+             ```bash
+             gnome-extensions install --force copilot-usage@josue.dev.shell-extension.zip
+             ```
+          3. Cierra sesion y vuelve a entrar (en Wayland GNOME no detecta extensiones nuevas hasta entonces).
+          4. Activala:
+             ```bash
+             gnome-extensions enable copilot-usage@josue.dev
+             ```
+
+          Requisitos: GNOME Shell 45 a 51, libsecret (de serie en Fedora) y, para iniciar sesion desde las preferencias, GitHub CLI (`gh`).
+          NOTES
+          sed -i "s|@VERSION@|$VERSION|g" notes.md
+          TAG="v$VERSION"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            gh release create "$TAG" "build/$UUID.shell-extension.zip" --title "Copilot Usage $VERSION" --notes-file notes.md --verify-tag
+          else
+            gh release create "$TAG" "build/$UUID.shell-extension.zip" --title "Copilot Usage $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+          fi

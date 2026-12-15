@@ -110,6 +110,15 @@ O con el zip:
 gnome-extensions install --force copilot-usage@josue.dev.shell-extension.zip
 ```
 
+## Publicar una version
+
+El workflow `.github/workflows/release.yml` pasa las pruebas, comprueba la sintaxis y el esquema, empaqueta la extension y crea la release con `copilot-usage@josue.dev.shell-extension.zip` y las instrucciones de instalacion. Dos formas:
+
+- **Desde la web**: pestaña **Actions > Release > Run workflow**, escribe la version (por ejemplo `1.0.0`) y pulsa **Run workflow**. Crea la etiqueta `v1.0.0` y la release.
+- **Con git**: `git tag v1.0.0 && git push origin v1.0.0`
+
+La version aparece en la app Extensiones (`version-name` en el metadata del zip). Con la version vacia solo empaqueta y deja el zip como artefacto de la ejecucion, sin publicar nada.
+
 ## Desarrollo
 
 ```bash
